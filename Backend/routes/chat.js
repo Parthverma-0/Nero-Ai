@@ -3,21 +3,6 @@ import Thread from "../models/thread.js";
 const router = express.Router();
 import geminiResponse from "../utils/Gemini.js";
 
-//test
-router.post("/test", async (req, res) => {
-    try {
-        const thread = new Thread({
-            threadId: "xyz",
-            title: "test1"
-        });
-        const response = await thread.save();
-        res.send(response);
-    } catch (err) {
-        console.log(err);
-        res.status(500).json({ error: "failed to load in db" });
-    };
-});
-
 //Get all Threads
 router.get("/thread", async (req, res) => {
     try {
