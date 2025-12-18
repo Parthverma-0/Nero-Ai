@@ -80,6 +80,10 @@ export default function Chatbot() {
   const [activeConversationId, setActiveConversationId] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [streamingMessageId, setStreamingMessageId] = useState(null);
+
+  // 1. New State for Sound Toggle
+  const [isSoundOn, setIsSoundOn] = useState(false);
+
   const chatAreaRef = useRef(null);
 
   const activeConversation = conversations.find(
@@ -92,7 +96,69 @@ export default function Chatbot() {
     }
   }, [activeConversation?.messages]);
 
+  // Helper Function to Speak Text (Female Voice Priority)
+  const speakText = (text) => {
+    if (!isSoundOn || !("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel(); // Stop previous audio
+
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    // Get all available voices
+    let voices = window.speechSynthesis.getVoices();
+
+    // Sometimes voices load asynchronously (especially in Chrome)
+    if (voices.length === 0) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        voices = window.speechSynthesis.getVoices();
+        setVoice(utterance, voices);
+        window.speechSynthesis.speak(utterance);
+      };
+      return;
+    }
+
+    setVoice(utterance, voices);
+
+    // Optional: Make it slightly faster/higher pitched for a clearer "assistant" feel
+    utterance.rate = 2.55;
+    utterance.pitch = 1.1;
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // Helper to select the best female voice
+  const setVoice = (utterance, voices) => {
+    // Priority List of known high-quality female voices
+    const preferredVoices = [
+      "Google US English", // Chrome (Female)
+      "Microsoft Zira", // Windows (Female)
+      "Samantha", // Mac (Female)
+      "Google UK English Female",
+      "Veena", // Common generic female
+    ];
+
+    // 1. Try to find a voice from our priority list
+    let selectedVoice = voices.find((voice) =>
+      preferredVoices.some((name) => voice.name.includes(name))
+    );
+
+    // 2. If not found, try to find ANY voice with "Female" in the name
+    if (!selectedVoice) {
+      selectedVoice = voices.find((voice) =>
+        voice.name.toLowerCase().includes("female")
+      );
+    }
+
+    // 3. Fallback to the first available voice if nothing else matches
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
+    }
+  };
+
   const handleSendMessage = async (content) => {
+    // Stop speaking if user interrupts
+    window.speechSynthesis.cancel();
+
     const userMessage = {
       id: Date.now(),
       role: "user",
@@ -116,7 +182,6 @@ export default function Chatbot() {
 
     setIsLoading(true);
 
-    // Send message to backend and use reply
     let aiMessage = null;
     try {
       const threadId = String(activeConversationId);
@@ -132,6 +197,9 @@ export default function Chatbot() {
 
       const data = await res.json();
       const assistantContent = data?.reply || "Sorry, no reply from server.";
+
+      // 3. TRIGGER VOICE OUTPUT HERE
+      speakText(assistantContent);
 
       aiMessage = {
         id: Date.now() + 1,
@@ -150,10 +218,15 @@ export default function Chatbot() {
       );
     } catch (err) {
       console.error("Chat request failed", err);
+      const errorText = "Error: failed to get reply from server.";
+
+      // Speak error message too
+      speakText(errorText);
+
       aiMessage = {
         id: Date.now() + 1,
         role: "assistant",
-        content: "Error: failed to get reply from server.",
+        content: errorText,
       };
       setConversations((prev) =>
         prev.map((conv) =>
@@ -252,7 +325,22 @@ export default function Chatbot() {
           )}
         </div>
 
-        <ChatInput onSend={handleSendMessage} isLoading={isLoading} />
+        {/* 4. Pass Props to ChatInput */}
+        {/* 4. Pass Props to ChatInput */}
+        <ChatInput
+          onSend={handleSendMessage}
+          isLoading={isLoading}
+          isSoundOn={isSoundOn}
+          toggleSound={() => {
+            const newState = !isSoundOn;
+            setIsSoundOn(newState);
+
+            // If turning OFF, silence the browser immediately
+            if (newState === false) {
+              window.speechSynthesis.cancel();
+            }
+          }}
+        />
       </div>
     </div>
   );
