@@ -29,35 +29,4 @@ const connectDb = async()=>{
     };
 };
 
-// const ai = new GoogleGenAI({});
-
-// async function main() {
-//   const response = await ai.models.generateContentStream({
-//     model: "gemini-2.5-flash",
-//     contents: "Explain how AI works",
-//   });
-
-//   for await (const chunk of response) {
-//     console.log(chunk.text);
-//   }
-// }
-// await main();
-
-// async function main() {
-//     const response = await ai.models.generateContentStream({
-//         model: "gemini-2.5-flash",
-//         contents: " Hi,am a full stack developer how re u ",
-//         config: {
-//             temperature: 0.1,
-//             systemInstruction: "You are an ai Chatbot Created by Parth and your name is Nero Ai.your job is to answer all user queries and generate content for them as per their demand act like a assistant and never remind them that u are a chatbot and always introduce yourself in the beginning ",
-//         },
-//     });
-//     let fullText = "";
-//     for await (const chunk of response) {
-//         console.log(chunk.text);
-//         fullText += chunk.text || "";
-//     }
-// }
-
-// await main();
 
